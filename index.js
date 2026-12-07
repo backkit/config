@@ -1,7 +1,8 @@
 const fs = require('fs');
-const camelCase = require('camelcase');
+const path = require('node:path');
+const camelCase = require('camelcase').default;
 const yaml = require('js-yaml');
-require('dotenv').config();
+const dotenv = require('dotenv');
 
 /**
  * String.prototype.replaceAll() polyfill
@@ -24,7 +25,9 @@ if (!String.prototype.replaceAll) {
 }
 
 class Config {
-  constructor(services) {
+  constructor(services = {}) {
+    this.directory = path.resolve(services.appdir || process.cwd());
+    dotenv.config({ quiet: true, path: path.join(this.directory, '.env') });
     this.configs = null;
     this.logfn = console.log;
     // attempt to use logger service if exists, to have more consistent logs across the app
@@ -37,13 +40,14 @@ class Config {
   loadConfigs() {
     if (this.configs === null) {
       this.configs = {};
-      fs.readdirSync('./config').forEach(file => {
+      const directory = path.join(this.directory, 'config');
+      fs.readdirSync(directory).sort().forEach(file => {
         if (file.endsWith(".yml")) {
           const name = camelCase(file.substr(0, file.length - 4));
           this.logfn(`loading config from ./config/${file} as "${name}"`);
-          const confRaw = fs.readFileSync(`./config/${file}`, 'utf8')
+          const confRaw = fs.readFileSync(path.join(directory, file), 'utf8')
           const confWithVars = this.__injectEnvToString(confRaw);
-          this.configs[name] = yaml.safeLoad(confWithVars);
+          this.configs[name] = yaml.load(confWithVars);
         }
       });
     } 

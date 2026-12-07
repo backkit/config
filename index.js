@@ -1,7 +1,7 @@
 const fs = require('fs');
-const camelCase = require('camelcase');
+const camelCase = require('camelcase').default;
 const yaml = require('js-yaml');
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 /**
  * String.prototype.replaceAll() polyfill
@@ -43,7 +43,7 @@ class Config {
           this.logfn(`loading config from ./config/${file} as "${name}"`);
           const confRaw = fs.readFileSync(`./config/${file}`, 'utf8')
           const confWithVars = this.__injectEnvToString(confRaw);
-          this.configs[name] = yaml.safeLoad(confWithVars);
+          this.configs[name] = yaml.load(confWithVars);
         }
       });
     } 
